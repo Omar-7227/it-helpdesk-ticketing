@@ -75,34 +75,48 @@ export default function TicketComments({ ticketId, currentUserId }: TicketCommen
   }
 
   return (
-    <div className="space-y-3 pt-4 border-t border-zinc-800/80">
-      <h3 className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
-        Activity & Comments ({comments.length})
-      </h3>
+    <div className="space-y-3 pt-5 border-t border-white/[0.06]">
+      <div className="flex items-center justify-between">
+        <h3 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+          Activity & Comments
+        </h3>
+        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-zinc-400 tabular-nums">
+          {comments.length}
+        </span>
+      </div>
 
-      <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+      <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
         {comments.length === 0 ? (
-          <p className="text-xs text-zinc-500">No comments yet. Start the conversation below.</p>
+          <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] px-3.5 py-4 text-center">
+            <p className="text-xs text-zinc-500">No comments yet. Start the conversation below.</p>
+          </div>
         ) : (
           comments.map((c) => {
             const role = c.profiles?.role || 'employee';
             const badge = badgeStyles[role];
             const authorName = c.profiles?.full_name || c.profiles?.email || 'User';
+            const isMine = c.author_id === currentUserId;
             return (
               <div
                 key={c.id}
-                className="bg-zinc-900/60 border border-zinc-800 rounded-lg p-3 space-y-1"
+                className={`rounded-xl border p-3 space-y-1.5 transition-colors ${
+                  isMine
+                    ? 'bg-indigo-500/[0.06] border-indigo-400/20'
+                    : 'bg-white/[0.025] border-white/[0.07]'
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-medium text-zinc-200">{authorName}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-medium text-zinc-200 truncate">{authorName}</span>
                     {badge && (
-                      <span className={`px-1.5 py-0.5 rounded border text-[9px] uppercase ${badge.className}`}>
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md border text-[9px] font-semibold uppercase tracking-wide shrink-0 ${badge.className}`}
+                      >
                         {badge.label}
                       </span>
                     )}
                   </div>
-                  <span className="text-zinc-500">
+                  <span className="text-zinc-500 shrink-0 tabular-nums">
                     {new Date(c.created_at).toLocaleString()}
                   </span>
                 </div>
@@ -115,18 +129,18 @@ export default function TicketComments({ ticketId, currentUserId }: TicketCommen
         )}
       </div>
 
-      <form onSubmit={handleSend} className="flex gap-2">
+      <form onSubmit={handleSend} className="flex gap-2 pt-1">
         <input
           type="text"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Write a reply..."
-          className="flex-1 bg-zinc-900 border border-zinc-800 rounded-md px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
+          className="flex-1 bg-white/[0.03] border border-white/[0.09] rounded-xl px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20 transition"
         />
         <button
           type="submit"
           disabled={sending || !message.trim()}
-          className="px-3 py-1.5 rounded-md text-xs font-semibold bg-zinc-100 text-zinc-950 hover:bg-white transition disabled:opacity-40"
+          className="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white shadow-[0_0_16px_-6px_rgba(99,102,241,0.8)] ring-1 ring-white/20 transition disabled:opacity-40"
         >
           {sending ? '...' : 'Send'}
         </button>

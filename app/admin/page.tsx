@@ -39,16 +39,25 @@ const SLA_HOURS: Record<Ticket['priority'], number> = {
 
 const TEAMS = ['IT Support', 'Network', 'Hardware', 'Software'];
 
-const statusDot: Record<Ticket['status'], string> = {
-  Open: 'bg-sky-400',
-  'In Progress': 'bg-amber-400',
-  Resolved: 'bg-emerald-400',
+const statusMeta: Record<Ticket['status'], { dot: string; pill: string }> = {
+  Open: {
+    dot: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]',
+    pill: 'bg-sky-500/10 text-sky-300 border-sky-500/20',
+  },
+  'In Progress': {
+    dot: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]',
+    pill: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
+  },
+  Resolved: {
+    dot: 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]',
+    pill: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
+  },
 };
 
 const priorityBadge: Record<Ticket['priority'], string> = {
-  High: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
+  High: 'text-rose-300 bg-rose-500/10 border-rose-500/25',
   Medium: 'text-amber-300 bg-amber-500/10 border-amber-500/20',
-  Low: 'text-zinc-400 bg-zinc-800/60 border-zinc-700/60',
+  Low: 'text-zinc-300 bg-white/[0.04] border-white/[0.08]',
 };
 
 const categoryLabel: Record<Ticket['category'], string> = {
@@ -278,7 +287,8 @@ export default function ServiceDeskDashboard() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#09090b] text-zinc-400 flex items-center justify-center text-sm">
+      <div className="min-h-screen bg-[#0A0B0F] text-zinc-400 flex items-center justify-center text-sm gap-2.5">
+        <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
         Verifying access...
       </div>
     );
@@ -324,40 +334,122 @@ export default function ServiceDeskDashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#0A0B0F] text-zinc-100 flex flex-col md:flex-row relative overflow-x-hidden">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -top-40 right-[-10%] w-[600px] h-[420px] rounded-full bg-indigo-600/[0.12] blur-[120px]" />
+        <div className="absolute top-32 left-[15%] w-[420px] h-[300px] rounded-full bg-violet-600/[0.07] blur-[110px]" />
+      </div>
+
       <Sidebar role={userRole} email={userEmail} />
 
-      <main className="flex-1 min-w-0 flex flex-col">
-        <header className="h-14 border-b border-zinc-800/80 px-6 flex items-center justify-between bg-zinc-950/50 backdrop-blur">
-          <h1 className="text-sm font-semibold text-zinc-100">
-            {userRole === 'agent' ? 'My Assigned Queue' : 'Service Desk & Triage'}
-          </h1>
+      <main className="flex-1 min-w-0 flex flex-col relative z-10">
+        <header className="h-16 border-b border-white/[0.06] px-6 lg:px-8 flex items-center justify-between bg-[#0A0B0F]/60 backdrop-blur-xl sticky top-0 z-20">
+          <div className="flex items-center gap-3">
+            <h1 className="text-sm font-semibold text-zinc-100 tracking-tight">
+              {userRole === 'agent' ? 'My Assigned Queue' : 'Service Desk & Triage'}
+            </h1>
+            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-400/20 text-indigo-300 tabular-nums">
+              {totalCount} {totalCount === 1 ? 'ticket' : 'tickets'}
+            </span>
+          </div>
           <button
             onClick={handleExportCsv}
-            className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 transition px-3 py-1.5 rounded-md text-xs font-medium"
+            className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-zinc-200 transition px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5"
           >
+            <svg className="w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
             Export CSV
           </button>
         </header>
 
-        <div className="p-6 space-y-6 max-w-7xl w-full mx-auto">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight text-white">
+              {userRole === 'agent' ? 'Assigned Tickets' : 'Operations Overview'}
+            </h2>
+            <p className="text-sm text-zinc-400 mt-1">
+              {userRole === 'agent'
+                ? 'Track, update, and resolve tickets assigned to you.'
+                : 'Triage incoming requests, assign priority and teams, and monitor SLA compliance.'}
+            </p>
+          </div>
+
+          {/* Bento KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             {[
-              { label: 'Total Tickets', value: totalCount, color: 'text-zinc-100' },
-              { label: 'Open', value: openCount, color: 'text-sky-400' },
-              { label: 'In Progress', value: inProgressCount, color: 'text-amber-400' },
-              { label: 'Resolved', value: resolvedCount, color: 'text-emerald-400' },
+              {
+                label: 'Total Tickets',
+                value: totalCount,
+                color: 'text-white',
+                glow: 'group-hover:border-indigo-400/30',
+                iconBg: 'bg-indigo-500/10 border-indigo-400/20 text-indigo-300',
+                icon: (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+                  </svg>
+                ),
+              },
+              {
+                label: 'Open',
+                value: openCount,
+                color: 'text-sky-300',
+                glow: 'group-hover:border-sky-400/30',
+                iconBg: 'bg-sky-500/10 border-sky-400/20 text-sky-300',
+                icon: (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                ),
+              },
+              {
+                label: 'In Progress',
+                value: inProgressCount,
+                color: 'text-amber-300',
+                glow: 'group-hover:border-amber-400/30',
+                iconBg: 'bg-amber-500/10 border-amber-400/20 text-amber-300',
+                icon: (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                  </svg>
+                ),
+              },
+              {
+                label: 'Resolved',
+                value: resolvedCount,
+                color: 'text-emerald-300',
+                glow: 'group-hover:border-emerald-400/30',
+                iconBg: 'bg-emerald-500/10 border-emerald-400/20 text-emerald-300',
+                icon: (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                ),
+              },
             ].map((kpi) => (
-              <div key={kpi.label} className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-4">
-                <span className="text-[11px] uppercase tracking-wider text-zinc-500 block">{kpi.label}</span>
-                <span className={`text-2xl font-semibold mt-1 block tracking-tight ${kpi.color}`}>{kpi.value}</span>
+              <div
+                key={kpi.label}
+                className={`group rounded-2xl bg-white/[0.025] border border-white/[0.07] ${kpi.glow} p-4 transition-all duration-200 hover:bg-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                    {kpi.label}
+                  </span>
+                  <div className={`w-7 h-7 rounded-lg border flex items-center justify-center ${kpi.iconBg}`}>
+                    {kpi.icon}
+                  </div>
+                </div>
+                <span className={`text-3xl font-semibold mt-3 block tracking-tight tabular-nums ${kpi.color}`}>
+                  {kpi.value}
+                </span>
               </div>
             ))}
           </div>
 
-          <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-4 space-y-3">
+          {/* Monthly Staff Performance */}
+          <div className="rounded-2xl bg-white/[0.025] border border-white/[0.07] p-5 space-y-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
                 Resolved This Month by Staff
               </h2>
               <span className="text-[11px] text-zinc-500">
@@ -367,21 +459,21 @@ export default function ServiceDeskDashboard() {
             {monthlyStats.length === 0 ? (
               <p className="text-xs text-zinc-500">No tickets resolved this month yet.</p>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 {monthlyStats.map(({ id, count, profile }) => (
                   <div
                     key={id}
-                    className="flex items-center gap-2.5 bg-zinc-900/70 border border-zinc-800 rounded-lg px-3 py-2 text-xs"
+                    className="flex items-center gap-3 bg-white/[0.03] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-xs"
                   >
                     <div>
-                      <span className="font-medium text-zinc-200 block">
+                      <span className="font-medium text-zinc-100 block">
                         {profile?.full_name || profile?.email || 'Staff'}
                       </span>
                       <span className="font-mono text-[10px] text-zinc-500">
                         {profile?.employee_code || 'N/A'}
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-semibold tabular-nums">
                       {count} closed
                     </span>
                   </div>
@@ -392,61 +484,76 @@ export default function ServiceDeskDashboard() {
 
           {toast && (
             <div
-              className={`px-4 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-between ${
+              className={`px-4 py-3 rounded-xl border text-xs font-medium flex items-center justify-between backdrop-blur-md ${
                 toast.type === 'success'
-                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
-                  : 'bg-rose-500/10 border-rose-500/20 text-rose-300'
+                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                  : 'bg-rose-500/10 border-rose-500/25 text-rose-200'
               }`}
             >
               <span>{toast.text}</span>
-              <button onClick={() => setToast(null)} className="opacity-70 hover:opacity-100">Dismiss</button>
+              <button onClick={() => setToast(null)} className="opacity-70 hover:opacity-100">
+                Dismiss
+              </button>
             </div>
           )}
 
+          {/* Filter & Search Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] flex-wrap">
               {['All', 'Open', 'In Progress', 'Resolved'].map((status) => (
                 <button
                   key={status}
                   onClick={() => setFilterStatus(status)}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition border ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                     filterStatus === status
-                      ? 'bg-zinc-800 text-zinc-100 border-zinc-700'
-                      : 'text-zinc-400 border-transparent hover:text-zinc-200 hover:bg-zinc-900'
+                      ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-400/25 shadow-sm'
+                      : 'text-zinc-400 border border-transparent hover:text-zinc-100'
                   }`}
                 >
                   {status}
                 </button>
               ))}
             </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search IT-ID, EMP-ID, team, title..."
-              className="bg-zinc-900/70 border border-zinc-800 rounded-md px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-600 w-full sm:w-64"
-            />
+            <div className="relative w-full sm:w-72">
+              <svg
+                className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search IT-ID, EMP-ID, team, title..."
+                className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl pl-9 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-400/60 focus:ring-2 focus:ring-indigo-500/20 transition"
+              />
+            </div>
           </div>
 
-          <div className="border border-zinc-800/80 rounded-xl overflow-hidden bg-zinc-950/40">
+          {/* Upgraded Table */}
+          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] backdrop-blur-sm overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-zinc-800/80 text-[11px] uppercase tracking-wider text-zinc-500 bg-zinc-900/30">
-                    <th className="py-3 px-4 font-medium">ID</th>
-                    <th className="py-3 px-4 font-medium">Title</th>
-                    <th className="py-3 px-4 font-medium">Category</th>
-                    <th className="py-3 px-4 font-medium">Team</th>
-                    <th className="py-3 px-4 font-medium">Assigned To</th>
-                    <th className="py-3 px-4 font-medium">Priority</th>
-                    <th className="py-3 px-4 font-medium">Status</th>
-                    <th className="py-3 px-4 font-medium">SLA</th>
+                  <tr className="border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-500 bg-white/[0.02]">
+                    <th className="py-3.5 px-4">ID</th>
+                    <th className="py-3.5 px-4">Title</th>
+                    <th className="py-3.5 px-4">Category</th>
+                    <th className="py-3.5 px-4">Team</th>
+                    <th className="py-3.5 px-4">Assigned To</th>
+                    <th className="py-3.5 px-4">Priority</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-4">SLA</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/60 text-sm">
+                <tbody className="divide-y divide-white/[0.05] text-sm">
                   {filteredTickets.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-zinc-500 text-xs">
+                      <td colSpan={8} className="py-14 text-center text-zinc-500 text-xs">
                         No tickets match the selected filter.
                       </td>
                     </tr>
@@ -454,16 +561,17 @@ export default function ServiceDeskDashboard() {
                     filteredTickets.map((ticket) => {
                       const assignee = ticket.assigned_to ? profilesMap[ticket.assigned_to] : undefined;
                       const sla = getSlaInfo(ticket);
+                      const sMeta = statusMeta[ticket.status];
                       return (
                         <tr
                           key={ticket.id}
                           onClick={() => openInspector(ticket)}
-                          className="hover:bg-zinc-900/50 transition-colors cursor-pointer group"
+                          className="hover:bg-white/[0.035] transition-colors cursor-pointer group"
                         >
-                          <td className="py-3.5 px-4 font-mono text-xs text-zinc-500 whitespace-nowrap">
+                          <td className="py-3.5 px-4 font-mono text-xs text-indigo-300/80 whitespace-nowrap">
                             IT-{ticket.id}
                           </td>
-                          <td className="py-3.5 px-4 font-medium text-zinc-200 group-hover:text-white">
+                          <td className="py-3.5 px-4 font-medium text-zinc-100 group-hover:text-white">
                             <span className="truncate max-w-xs block">{ticket.title}</span>
                           </td>
                           <td className="py-3.5 px-4 text-xs text-zinc-400 whitespace-nowrap">
@@ -475,25 +583,29 @@ export default function ServiceDeskDashboard() {
                           <td className="py-3.5 px-4 text-xs text-zinc-400 whitespace-nowrap">
                             {assignee ? assignee.full_name || assignee.email : '—'}
                           </td>
-                          <td className="py-3.5 px-4">
-                            <span className={`text-[11px] px-2 py-0.5 rounded-md border font-medium ${priorityBadge[ticket.priority]}`}>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={`text-[11px] px-2.5 py-0.5 rounded-full border font-medium ${priorityBadge[ticket.priority]}`}
+                            >
                               {ticket.priority}
                             </span>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2 text-xs text-zinc-300">
-                              <span className={`w-1.5 h-1.5 rounded-full ${statusDot[ticket.status]}`} />
+                            <span
+                              className={`inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full border font-medium ${sMeta.pill}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${sMeta.dot}`} />
                               {ticket.status}
-                            </div>
+                            </span>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <span
-                              className={`text-[11px] px-2 py-0.5 rounded-md border font-medium ${
+                              className={`text-[11px] px-2.5 py-0.5 rounded-full border font-medium tabular-nums ${
                                 sla.breached
-                                  ? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
+                                  ? 'text-rose-300 bg-rose-500/10 border-rose-500/25'
                                   : sla.met
-                                  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-                                  : 'text-zinc-300 bg-zinc-900 border-zinc-700'
+                                  ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20'
+                                  : 'text-zinc-300 bg-white/[0.04] border-white/[0.08]'
                               }`}
                             >
                               {sla.label}
@@ -510,37 +622,43 @@ export default function ServiceDeskDashboard() {
         </div>
       </main>
 
+      {/* Slide-over Inspector Drawer */}
       {selectedTicket && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]">
-          <div className="w-full max-w-md bg-zinc-950 border-l border-zinc-800 h-full p-6 flex flex-col justify-between overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-[#0E1017]/95 backdrop-blur-xl border-l border-white/[0.08] h-full p-6 flex flex-col justify-between overflow-y-auto shadow-2xl">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-zinc-500">IT-{selectedTicket.id}</span>
+                <span className="font-mono text-xs px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.08] text-indigo-300">
+                  IT-{selectedTicket.id}
+                </span>
                 <button
                   onClick={() => setSelectedTicket(null)}
-                  className="text-xs text-zinc-400 hover:text-zinc-100 border border-zinc-800 px-2.5 py-1 rounded-md"
+                  className="text-xs text-zinc-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-1.5 rounded-lg transition"
                 >
                   Close
                 </button>
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-zinc-100">{selectedTicket.title}</h2>
+                <h2 className="text-lg font-semibold text-white tracking-tight">
+                  {selectedTicket.title}
+                </h2>
                 <p className="text-xs text-zinc-500 mt-1">
-                  {categoryLabel[selectedTicket.category] || selectedTicket.category} · {selectedTicket.priority} Priority ·{' '}
+                  {categoryLabel[selectedTicket.category] || selectedTicket.category} ·{' '}
+                  {selectedTicket.priority} Priority ·{' '}
                   {new Date(selectedTicket.created_at).toLocaleString()}
                 </p>
                 {selectedTicket.employee_id && profilesMap[selectedTicket.employee_id] && (
                   <p className="text-xs text-zinc-400 mt-2">
                     Requester:{' '}
-                    <span className="font-mono text-zinc-200">
+                    <span className="font-mono text-indigo-300">
                       {profilesMap[selectedTicket.employee_id].employee_code || 'N/A'}
                     </span>{' '}
                     ({profilesMap[selectedTicket.employee_id].email})
                   </p>
                 )}
               </div>
-              <div className="py-4 border-y border-zinc-800/80">
-                <h3 className="text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">
+              <div className="py-4 border-y border-white/[0.06]">
+                <h3 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-2">
                   Issue Description
                 </h3>
                 <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
@@ -550,14 +668,14 @@ export default function ServiceDeskDashboard() {
 
               {selectedTicket.attachment_url && (
                 <div>
-                  <h3 className="text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">
+                  <h3 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-2">
                     Attachment
                   </h3>
                   <a href={selectedTicket.attachment_url} target="_blank" rel="noreferrer">
                     <img
                       src={selectedTicket.attachment_url}
                       alt="Ticket attachment"
-                      className="rounded-lg border border-zinc-800 max-h-52 object-cover hover:opacity-90 transition"
+                      className="rounded-xl border border-white/[0.08] max-h-52 object-cover hover:opacity-90 transition"
                     />
                   </a>
                 </div>
@@ -566,11 +684,11 @@ export default function ServiceDeskDashboard() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-400 mb-1.5">Status</label>
+                    <label className="block text-xs font-medium text-zinc-300 mb-1.5">Status</label>
                     <select
                       value={editStatus}
                       onChange={(e) => setEditStatus(e.target.value as Ticket['status'])}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-500"
+                      className="w-full bg-[#131620] border border-white/[0.09] rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20"
                     >
                       <option value="Open">Open</option>
                       <option value="In Progress">In Progress</option>
@@ -578,12 +696,12 @@ export default function ServiceDeskDashboard() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-400 mb-1.5">Priority</label>
+                    <label className="block text-xs font-medium text-zinc-300 mb-1.5">Priority</label>
                     <select
                       disabled={!canTriage}
                       value={editPriority}
                       onChange={(e) => setEditPriority(e.target.value as Ticket['priority'])}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-500 disabled:opacity-50"
+                      className="w-full bg-[#131620] border border-white/[0.09] rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-50"
                     >
                       <option value="Low">Low</option>
                       <option value="Medium">Medium</option>
@@ -593,12 +711,12 @@ export default function ServiceDeskDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-400 mb-1.5">Category</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">Category</label>
                   <select
                     disabled={!canTriage}
                     value={editCategory}
                     onChange={(e) => setEditCategory(e.target.value as Ticket['category'])}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-500 disabled:opacity-50"
+                    className="w-full bg-[#131620] border border-white/[0.09] rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-50"
                   >
                     <option value="Other">Not Sure / Other</option>
                     <option value="Hardware">Hardware</option>
@@ -610,24 +728,26 @@ export default function ServiceDeskDashboard() {
                 {canTriage && (
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-zinc-400 mb-1.5">Assign Team</label>
+                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">Assign Team</label>
                       <select
                         value={editTeam}
                         onChange={(e) => setEditTeam(e.target.value)}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-500"
+                        className="w-full bg-[#131620] border border-white/[0.09] rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20"
                       >
                         <option value="">Unassigned</option>
                         {TEAMS.map((t) => (
-                          <option key={t} value={t}>{t}</option>
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-zinc-400 mb-1.5">Assign To</label>
+                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">Assign To</label>
                       <select
                         value={editAssignedTo}
                         onChange={(e) => setEditAssignedTo(e.target.value)}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-500"
+                        className="w-full bg-[#131620] border border-white/[0.09] rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20"
                       >
                         <option value="">Unassigned</option>
                         {staffOptions.map((p) => (
@@ -641,25 +761,28 @@ export default function ServiceDeskDashboard() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-400 mb-1.5">Resolution / Staff Note</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                    Resolution / Staff Note
+                  </label>
                   <textarea
                     rows={3}
                     value={editNote}
                     onChange={(e) => setEditNote(e.target.value)}
                     placeholder="Write troubleshooting steps or final resolution..."
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
+                    className="w-full bg-white/[0.03] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
               </div>
 
               <TicketComments ticketId={selectedTicket.id} currentUserId={userId} />
             </div>
-            <div className="flex items-center justify-between gap-3 pt-6 mt-6 border-t border-zinc-800/80">
+
+            <div className="flex items-center justify-between gap-3 pt-6 mt-6 border-t border-white/[0.06]">
               {canDelete ? (
                 <button
                   onClick={handleDelete}
                   disabled={saving}
-                  className="px-3.5 py-2 rounded-md text-xs font-medium text-rose-400 border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 transition disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg text-xs font-medium text-rose-300 border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/20 transition disabled:opacity-50"
                 >
                   Delete
                 </button>
@@ -669,7 +792,7 @@ export default function ServiceDeskDashboard() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-5 py-2 rounded-md text-xs font-semibold bg-zinc-100 text-zinc-950 hover:bg-white transition disabled:opacity-50"
+                className="px-5 py-2 rounded-lg text-xs font-semibold bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white shadow-[0_0_20px_-6px_rgba(99,102,241,0.85)] ring-1 ring-white/20 transition disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
